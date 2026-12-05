@@ -5,7 +5,7 @@ const router = Router()
 
 router.get('/', controller.listar);
 router.post('/', controller.criar);
-router.put('/', controller.editar);
-router.delete('/', controller.deletar);
+router.put('/:id', controller.editar);
+router.delete('/:id', controller.deletar);
 
 export default router;

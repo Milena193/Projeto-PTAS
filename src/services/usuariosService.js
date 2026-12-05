@@ -1,7 +1,7 @@
 import * as model from '../models/usuarios.model.js'
 
 export async function listar() {
-    return usuarios;
+    return await model.buscarTodas();
 }
 
 export async function criar({ nome, email, senha, perfil }) {

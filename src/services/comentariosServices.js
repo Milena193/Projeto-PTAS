@@ -2,7 +2,7 @@ import * as model from '../models/comentarios.model.js'
 
 
 export async function listar(){
-    return comentarios;
+    return await  model.buscarTodas();
 };
 
 export async function criar({

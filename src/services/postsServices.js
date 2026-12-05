@@ -1,5 +1,9 @@
 import * as model from '../models/posts.model.js'
 
+export async function listar(){
+    return await  model.buscarTodas();
+};
+
 export async function criar({
         titulo,
         conteudo,
