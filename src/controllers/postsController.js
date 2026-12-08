@@ -1,102 +1,73 @@
-import * as service from '../services/postsServices.js'
+import * as service from '../services/postsServices.js';
 
 export async function listar(req, res) {
-    res.json(service.listar());
+    try {
+        const posts = await service.listar();
+        return res.status(200).json(posts);
+    } catch (error) {
+        return res.status(500).json({
+            mensagem: error.message
+        });
+    }
+}
+
+export async function listarPorId(req, res) {
+    try {
+        const post = await service.listarPorId(req.params.id);
+
+        if (!post) {
+            return res.status(404).json({
+                mensagem: 'Publicação não encontrada'
+            });
+        }
+
+        return res.status(200).json(post);
+
+    } catch (error) {
+        return res.status(500).json({
+            mensagem: error.message
+        });
+    }
 }
 
 export async function criar(req, res) {
-    try{
-    const post = service.criar(req.body);
-    res.status(201).json(post);
-    }
-   catch (error) {
-      return { error: error.message }
-   }
+    try {
+        const post = await service.criar(req.body);
+        return res.status(201).json(post);
 
+    } catch (error) {
+        return res.status(400).json({
+            mensagem: error.message
+        });
+    }
 }
 
-export async function editar(req,res) {
-    try{
-        const id= Number(req.params.id);
-        const post= posts.find(post=> post.id===id);
-        if (!post) {
-            return res.status(404).json({
-                mensagem: 'Post não encontrado'
-            });
-        }
-    
-        const {
-            titulo,
-            conteudo,
-            dataCriacao,
-            status,
-            autorId,
-            categoriaId
-        } = req.body;
-         if(!titulo || !conteudo || !dataCriacao || !status || !autorId || !categoriaId){
-            return res.status(400). json({
-                mensagem: 'Os campos são obrigatórios.'
-            });
-        }
-        if (!['rascunho', 'publicado'].includes(status)) {
-            return res.status(400).json({
-                mensagem: 'Status inválido'
-            });
-        }
-        const autor= usuarios.find(usuario=> usuario.id=== autorId);
-        const categoria = categorias.find(categoria => categoria.id === categoriaId);
-        if (!autor) {
-            return res.status(404).json({
-                mensagem: 'Autor não encontrado'
-            });
-        }
-    
-        if (autor.perfil !== 'autor') {
-            return res.status(403).json({
-                mensagem: 'Apenas autores podem criar posts'
-            });
-        }
-        if (!categoria) {
-            return res.status(404).json({
-                mensagem: 'Categoria não encontrada.'
-            });
-        }
-    
-        post.titulo = titulo;
-        post.conteudo = conteudo;
-        post.dataCriacao = dataCriacao;
-        post.status = status;
-        post.autorId = autorId;
-        post.categoriaId = categoriaId;
-    
-         
-        res.json(post);
-    }
-    catch(error){
-        return{error:error.message}
-    }  
-};
+export async function editar(req, res) {
+    try {
+        const post = await service.editar(req.params.id, req.body);
 
-export async function deletar(req,res) {
-  try{
-        const id = Number(req.params.id);
-    
-        const indice = posts.findIndex(post => post.id === id);
-    
-        if (indice === -1) {
-            return res.status(404).json({
-                mensagem: 'Post não encontrado'
-            });
-        }
-    
-        posts.splice(indice, 1);
-    
-        res.json({
-            mensagem: 'Post excluído'
+        return res.status(200).json(post);
+
+    } catch (error) {
+        const status = error.message === 'Post não encontrado.'
+            ? 404 : 400;
+
+        return res.status(status).json({
+            mensagem: error.message
         });
-        }
-        catch(error){
-            return{error:error.message}
-        }
-    
-};
+    }
+}
+
+export async function deletar(req, res) {
+    try {
+        const resultado = await service.deletar(req.params.id);
+
+        return res.status(200).json(resultado);
+    } catch (error) {
+        const status = error.message === 'Post não encontrado.' ? 404 : 400;
+
+        return res.status(status).json({
+            mensagem: error.message
+        });
+    }
+}

@@ -14,7 +14,7 @@ app.use('/posts', postsRoutes);
 app.use('/categorias', categoriasRoutes);
 app.use('/comentarios', comentariosRoutes);
 
-app.get('/',(res) => {
+app.get('/',(req, res) => {
     res.json({
         mensagem: 'API do blog funcionando'
     });

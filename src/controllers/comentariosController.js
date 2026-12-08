@@ -1,61 +1,69 @@
-import * as service from '../services/comentariosServices.js'
+import * as service from '../services/comentariosServices.js';
 
 export async function listar(req, res) {
-    res.json(service.listar());
+    try {
+        const comentarios = await service.listar();
+        return res.status(200).json(comentarios);
+    } catch (error) {
+        return res.status(500).json({
+            mensagem: error.message
+        });
+    }
+}
+
+export async function listarPorId(req, res) {
+    try {
+        const comentario = await service.listarPorId(req.params.id);
+
+        if (!comentario) {
+            return res.status(404).json({
+                mensagem: 'Comentário não encontrado.'
+            });
+        }
+
+        return res.status(200).json(comentario);
+    } catch (error) {
+        return res.status(500).json({
+            mensagem: error.message
+        });
+    }
 }
 
 export async function criar(req, res) {
-    try{
-        const comentario= service.default(req.body);
-        res.status(201).json(comentario);
+    try {
+        const comentario = await service.criar(req.body);
+        return res.status(201).json(comentario);
+    } catch (error) {
+        return res.status(400).json({
+            mensagem: error.message
+        });
     }
-   catch(erro){
-    res.status(400).json({
-        mensagem:erro.message
-    });
-   }
-};
+}
 
-export async function editar(req,res) {
-    try{
-        comentarios.push(novoComentario);
-        res.status(201).json(novoComentario);
-    }
-    catch(error){
-        return{error:error.message}
-    }
-};
+export async function editar(req, res) {
+    try {
+        const comentario = await service.editar(req.params.id, req.body);
+        return res.status(200).json(comentario);
+    } catch (error) {
+        const status = error.message === 'Comentário não encontrado.'
+            ? 404 : 400;
 
-export async function deletar(req,res){
-    try{
-            const id = Number(req.params.id);
-            const moderadorId = Number(req.body.moderadorId);
-            const moderador = usuarios.find(
-                usuario => usuario.id === moderadorId);
-        
-            const indice = comentarios.findIndex(comentarios => comentarios.id === id);
-        
-            if (indice === -1) {
-                return res.status(404).json({
-                    mensagem: 'Comentário não encontrado.'
-                });
-            }
-            comentarios.splice(indice,1);
-            res.json({mensagem:'Comentário excluído'})
-        
-             if (!moderador || moderador.perfil !== 'moderador') {
-                return res.status(403).json({
-                    mensagem: 'Somente moderadores podem excluir comentários'
-                });
-            }
-        
-            posts.splice(indice, 1);
-        
-            res.json({
-                mensagem: 'Comentário excluído'
-            });
-            }
-            catch(error){
-                return{error:error.message}
-            }
-    };
+        return res.status(status).json({
+            mensagem: error.message
+        });
+    }
+}
+
+export async function deletar(req, res) {
+    try {
+        const resultado = await service.deletar(req.params.id);
+        return res.status(200).json(resultado);
+    } catch (error) {
+        const status = error.message === 'Comentário não encontrado.'
+            ? 404 : 400;
+
+        return res.status(status).json({
+            mensagem: error.message
+        });
+    }
+}

@@ -3,6 +3,9 @@ import * as model from '../models/usuarios.model.js'
 export async function listar() {
     return await model.buscarTodas();
 }
+export async function listarPorId(id) {
+    return await model.buscarPorId(id);
+}
 
 export async function criar({ nome, email, senha, perfil }) {
     try {
@@ -39,49 +42,41 @@ export async function criar({ nome, email, senha, perfil }) {
        }
 
 }
+export async function editar(id, dados) {
+    const { nome, email, senha, perfil } = dados;
 
-export function editar() {
-    const id = Number(req.params.id);
-    const usuario = usuarios.find(usuario => usuario.id===id);
-    try{
+    if (!nome || !email || !senha || !perfil) {
+        throw new Error('Os campos são obrigatórios');
+    }
 
-        if(!usuario){
-            throw new Error('Usuario não encontrado')
-        }
+    if (!['leitor', 'autor', 'moderador'].includes(perfil)) {
+        throw new Error('Perfil inválido');
     }
-    catch(error){
-        return{error: error.message}
+
+    const atualizado = await model.atualizar(id, {
+        nome,
+        email,
+        senha,
+        perfil
+    });
+
+    if (!atualizado) {
+        throw new Error('Usuário não encontrado');
     }
-    
-        const{nome,email,senha,perfil}=req.body;
-        try{
-            if(!nome || !email || !senha || !perfil){
-            throw new Error('Os campos são obrigatórios')
-        }
-         if (!['leitor', 'autor', 'moderador'].includes(perfil)) {
-            throw new Error('Perfil inválido')
-            };
-        }
-        catch(error){
-            return{error: error.message}
-        }
-        usuario.nome=nome;
-        usuario.email=email;
-        usuario.senha=senha;
-        usuario.perfil=perfil;
-        res.json(usuario);
+
+    return await model.buscarPorId(id);
+}
+export async function deletar(id) {
+    const removido = await model.remover(id);
+
+    if (!removido) {
+        throw new Error('Usuário não encontrado');
     }
-export function deletar() {
-    const id=Number(req.params.id);
-    const indice=usuarios.findIndex(usuario =>usuario.id===id);
-    try{
-        if(indice===-1){
-            throw new Error('Usuario não encontrado')
-        }
-        usuarios.splice(indice, 1);
-        throw new Error('Usuario excluido')
-    }
-    catch(error){
-        return{error: error.message}
-    }
-    }
+
+    return {
+        mensagem: 'Usuário excluído com sucesso'
+    };
+}
+
+
+

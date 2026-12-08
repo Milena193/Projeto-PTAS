@@ -1,88 +1,84 @@
-import * as model from '../models/comentarios.model.js'
+import { ObjectId } from 'mongodb';
+import * as model from '../models/comentarios.model.js';
+import * as usuariosModel from '../models/usuarios.model.js';
+import * as postsModel from '../models/posts.model.js';
 
+export async function listar() {
+    return await model.buscarTodas();
+}
 
-export async function listar(){
-    return await  model.buscarTodas();
-};
+export async function listarPorId(id) {
+    return await model.buscarPorId(id);
+}
 
 export async function criar({
+    texto,
+    data,
+    usuarioId,
+    postId
+}) {
+    if (!texto || !data || !usuarioId || !postId) {
+        throw new Error('Os campos são obrigatórios.');
+    }
+
+    if (!ObjectId.isValid(usuarioId) || !ObjectId.isValid(postId)) {
+        throw new Error('ID de usuário ou publicação inválido.');
+    }
+
+    const usuario = await usuariosModel.buscarPorId(usuarioId);
+
+    if (!usuario) {
+        throw new Error('Usuário não encontrado.');
+    }
+
+    const post = await postsModel.buscarPorId(postId);
+
+    if (!post) {
+        throw new Error('Publicação não encontrada.');
+    }
+
+    const novoComentario = {
         texto,
         data,
-        usuarioId,
-        postId
-    }){
-        try{
-            if(!texto || !data || !usuarioId || !postId ){
-        throw new Error("Os campos são obrigatórios.")
-        };
-        }
-       catch (error) {
-      return { error: error.message }
-   }
-    const usuario = usuarios.find(
-        usuario => usuario.id === Number(usuarioId)
-    );
-   if (!usuario) {
-         throw new Error("Usuario não encontrado.")
-        };
+        usuarioId: new ObjectId(usuarioId),
+        postId: new ObjectId(postId)
+    };
 
-    const post = posts.find(
-        post => post.id === Number(postId)
-    );{
-    if (!post) {
-        res.status(404).json({
-            mensagem: 'Post não encontrado.'
-        });
-    }}
-    const novoComentario={
-        id:comentarios.length + 1, 
-       texto,
-       data,
-       usuarioId: Number (usuarioId),
-       postId: Number (postId)
+    const idInserido = await model.inserir(novoComentario);
+
+    return {
+        _id: idInserido,
+        ...novoComentario
     };
-    try {
-          const idInserido = await model.inserir(novoComentario);
-    
-          const comentarioCadastrado = {
-             _id: idInserido,
-             ...novoComentario
-          }
-    
-          return comentarioCadastrado
-       } catch (error) {
-          return { error: error.message }
-       }
-    
+}
+
+export async function editar(id, dados) {
+    const { texto, data } = dados;
+
+    if (!texto || !data) {
+        throw new Error('Texto e data são obrigatórios.');
     }
-    export async function editar() {
-       comentarios.push(novoComentario);
-    return novoComentario;
- 
+
+    const atualizado = await model.atualizar(id, {
+        texto,
+        data
+    });
+
+    if (!atualizado) {
+        throw new Error('Comentário não encontrado.');
+    }
+
+    return await model.buscarPorId(id);
+}
+
+export async function deletar(id) {
+    const removido = await model.remover(id);
+
+    if (!removido) {
+        throw new Error('Comentário não encontrado.');
+    }
+
+    return {
+        mensagem: 'Comentário excluído com sucesso.'
     };
-    export async function deletar() {
-        const id = Number(req.params.id);
-        const moderadorId = Number(req.body.moderadorId);
-        const moderador = usuarios.find(
-                usuario => usuario.id === moderadorId);
-        
-        const indice = comentarios.findIndex(comentarios => comentarios.id === id);
-        try{
-            if (indice === -1) {
-                throw new Error('Comentário não encontrado.') 
-            
-            }
-        
-             if (!moderador || moderador.perfil !== 'moderador') {
-                
-                throw new Error( 'Somente moderadores podem excluir comentários'
-                )   
-            }
-            posts.splice(indice, 1);
-            throw new Error('Comentário excluído')   
-        }
-        catch(error){
-             return { error: error.message }
-        }
-      };
-    
+}

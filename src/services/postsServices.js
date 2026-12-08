@@ -1,8 +1,14 @@
-import * as model from '../models/posts.model.js'
+import { ObjectId } from 'mongodb';
+import * as model from '../models/posts.model.js';
+import * as usuariosModel from '../models/usuarios.model.js';
+import * as categoriasModel from '../models/categorias.model.js';
 
 export async function listar(){
     return await  model.buscarTodas();
 };
+export async function listarPorId(id) {
+    return await model.buscarPorId(id);
+}
 
 export async function criar({
         titulo,
@@ -16,16 +22,15 @@ export async function criar({
         if(!titulo || !conteudo || !dataCriacao || !status || !autorId || !categoriaId){
             throw new Error('Os campos são obrigatórios.') 
     }
-     if (!['rascunho', 'publicado'].includes('status')) {
-       
+     if (!['rascunho', 'publicado'].includes(status)) {
            throw new Error('Status inválido') 
     }
     }
     catch (error) {
       return { error: error.message }
    }
-    const autor= usuarios.find(usuario=> usuario.id=== autorId);
-    const categoria = categorias.find(categoria => categoria.id === categoriaId);
+    const autor= await usuariosModel.buscarPorId(autorId);
+    
     try{
         if (!autor) {
         throw new Error( 'Autor não encontrado')
@@ -33,76 +38,97 @@ export async function criar({
     
         if (autor.perfil !== 'autor') {
             throw new Error('Apenas autores podem criar posts')
+     }
     }
-        if (!categoria) {
+     catch (error) {
+          return { error: error.message }
+       }
+
+    const categoria = await categoriasModel.buscarPorId(categoriaId);
+    try{
+         if (!categoria) {
         throw new Error('Categoria não encontrada.')
     }
-}
-    
+    }
     catch (error) {
           return { error: error.message }
        }
-    const novoPost={
-        id:posts.length + 1, 
+   
+    const novoPost={ 
+        titulo,
+        conteudo,
+        dataCriacao,
+        status,
+        autorId: new ObjectId(autorId),
+        categoriaId: new ObjectId(categoriaId)
+    };
+    const idInserido = await model.inserir(novoPost);
+    return{
+        _id: idInserido,
+        ...novoPost
+    };
+
+}
+export async function editar(id, dados) {
+    const {
         titulo,
         conteudo,
         dataCriacao,
         status,
         autorId,
         categoriaId
-    };
+    } = dados;
+
+    if (!titulo || !conteudo || !dataCriacao || !status || !autorId || !categoriaId) {
+        throw new Error('Os campos são obrigatórios.');
+    }
+
+    if (!['rascunho', 'publicado'].includes(status)) {
+        throw new Error('Status inválido.');
+    }
+
+    if (!ObjectId.isValid(autorId) || !ObjectId.isValid(categoriaId)) {
+        throw new Error('ID de autor ou categoria inválido.');
+    }
+
+    const autor = await usuariosModel.buscarPorId(autorId);
+
+    if (!autor) {
+        throw new Error('Autor não encontrado.');
+    }
+
+    if (autor.perfil !== 'autor') {
+        throw new Error('Apenas autores podem criar posts.');
+    }
+
+    const categoria = await categoriasModel.buscarPorId(categoriaId);
+
+    if (!categoria) {
+        throw new Error('Categoria não encontrada.');
+    }
+
+    const atualizado = await model.atualizar(id, {
+        titulo,
+        conteudo,
+        dataCriacao,
+        status,
+        autorId: new ObjectId(autorId),
+        categoriaId: new ObjectId(categoriaId)
+    });
+
+    if (!atualizado) {
+        throw new Error('Post não encontrado.');
+    }
+
+    return await model.buscarPorId(id);
 }
 
-   export function editar(){
-    
-        const id = Number(req.params.id);
-        const usuario = usuarios.find(usuario => usuario.id===id);
-        try{
-            if(!usuario){
-            throw new Error('Usuario não encontrado')
-        }
-        }
-        catch (error) {
-          return { error: error.message }
-       }
-        
-        const{nome,email,senha,perfil}=req.body;
-        try{
-            if(!nome || !email || !senha || !perfil){
-           throw new Error ('Os campos são obrigatórios')
-        }
-           if (!['leitor', 'autor', 'moderador'].includes(perfil)) {
-               throw new Error('Perfil inválido')
-            }
-        }
-        
-        catch (error) {
-          return { error: error.message }
-       }
-    
-        
-    
-    
-        usuario.nome=nome;
-        usuario.email=email;
-        usuario.senha=senha;
-        usuario.perfil=perfil;
-        throw new Error(usuario)
-    };
-    
+  export async function deletar(id) {
+    const removido = await model.remover(id);
 
-   
-   export function deletar(){
-    
-        const indice = posts.findIndex(post => post.id === id);
-        try{
-            if (indice === -1) {
-         throw new Error('Post não encontrado') 
-            }
-        posts.splice(indice, 1);
-            throw new Error('Post excluído') 
-        }
-        catch(error){
-             return { error: error.message }
-        }
-        }
+    if (!removido) {
+        throw new Error('Post não encontrado.');
+    }
+
+    return { mensagem: 'Post excluído com sucesso.' };
+}
